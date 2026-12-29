@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mimicduo"
+version = "1.0.0"
+description = "MimicDuo: Co-Designed Differentiable Physics and Policy Learning for General Humanoid Motion Tracking in Minutes"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "triton>=3.0",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "motrixgrad==0.1.0",
+    "motrixgrad-g1-cu13==0.1.0",
+]
+
+[project.optional-dependencies]
+eval = [
+    "mujoco~=4.1.0",
+    "mujoco-warp~=4.1.0",
+    "warp-lang>=1.5",
+]
+data = [
+    "huggingface-hub>=0.24",
+    "pyarrow>=15.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+mimicduo-train = "mimicduo.train.cli:main"
+
+[tool.uv]
+find-links = ["wheels"]
+
+[tool.setuptools.packages.find]
+include = ["mimicduo*"]

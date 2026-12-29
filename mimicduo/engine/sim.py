@@ -1,0 +1,46 @@
+"""Thin adapter forwarding Unitree G1 rigid-body simulation APIs to `motrixgrad.g1.sim`."""
+from __future__ import annotations
+
+from motrixgrad.g1.sim import (
+    DEFAULT_BAKED,
+    G1_FLAG_CON_OVERFLOW,
+    G1_FLAG_FAILED,
+    G1_FLAG_NONCONV,
+    G1_MAX_CONTACTS,
+    G1_NB,
+    G1_NQ,
+    G1_NU,
+    G1_NUM_LINKS,
+    G1_NV,
+    G1_TAPE_BYTES,
+    G1CudaSim,
+    G1ForwardResult,
+    G1Kinematics,
+    _G1AdjConfig,
+    _G1SimConfig,
+    _load_lib,
+    _ptr,
+    get_g1_asset_path,
+)
+
+__all__ = [
+    "DEFAULT_BAKED",
+    "G1_FLAG_CON_OVERFLOW",
+    "G1_FLAG_FAILED",
+    "G1_FLAG_NONCONV",
+    "G1_MAX_CONTACTS",
+    "G1_NB",
+    "G1_NQ",
+    "G1_NU",
+    "G1_NUM_LINKS",
+    "G1_NV",
+    "G1_TAPE_BYTES",
+    "G1CudaSim",
+    "G1ForwardResult",
+    "G1Kinematics",
+    "_G1AdjConfig",
+    "_G1SimConfig",
+    "_load_lib",
+    "_ptr",
+    "get_g1_asset_path",
+]

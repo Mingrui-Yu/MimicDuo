@@ -1,0 +1,29 @@
+# Build artifacts & compiled CUDA extensions
+build/
+*.so
+*.o
+*.a
+
+# Checkpoints, run logs, & telemetry
+*.pt
+*.pth
+*.npz
+*.csv
+*.jsonl
+runs/
+eval_out/
+
+# Python caches & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local / temporary files
+.DS_Store
+*.tmp
+MUJOCO_LOG.TXT
