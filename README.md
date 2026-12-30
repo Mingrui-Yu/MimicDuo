@@ -6,7 +6,7 @@ English | [中文](README_zh.md)
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.45358-b31b1b.svg)](https://arxiv.org/abs/2612.45358)
 [![Project Page](https://img.shields.io/badge/Project-Page-0D9488.svg)](https://mimicduo.github.io)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](docs/INSTALL_AND_DATA.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](docs/INSTALL_AND_DATA.md)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 [Paper (arXiv)](https://arxiv.org/abs/2612.45358) · [Project Page & Interactive Results](https://mimicduo.github.io) · [Install & Data](docs/INSTALL_AND_DATA.md) · [Training](docs/TRAINING.md) · [Evaluation](docs/EVALUATION.md) · [Architecture](docs/ARCHITECTURE.md)
@@ -37,7 +37,7 @@ Full benchmark tables, interactive convergence curves, ablation analyses, and co
 
 All dependency management and script execution use [`uv`](https://docs.astral.sh/uv/).
 
-### 1. Install and Build Native Extensions
+### 1. Install and Verify Prebuilt Wheels
 
 ```bash
 git clone https://github.com/mimicduo/MimicDuo.git
@@ -46,10 +46,12 @@ cd MimicDuo
 # Core training environment (installs prebuilt motrixgrad + motrixgrad-g1-cu13 wheels)
 uv sync
 
-# Optional: include MuJoCo-Warp evaluation dependencies
-uv sync --extra eval
+# Optional: MuJoCo-Warp evaluation + BONES-SEED data preparation dependencies
+# (pass all extras in one command; a later `uv sync` removes extras it does not list)
+uv sync --extra eval --extra data
 
-# Verify MotrixGrad binary wheels (pass MOTRIXGRAD_DIST=/path/to/wheels to reinstall local builds)
+# Verify MotrixGrad binary wheels (for local builds, pass MOTRIXGRAD_DIST=/path/to/wheels and then
+# `export UV_NO_SYNC=1`, otherwise the next `uv run` restores the bundled wheels)
 make build
 
 # Run unit tests
@@ -61,7 +63,7 @@ make test
 Prepare the canonical 129,514-clip BONES-SEED archive from HuggingFace (`bones-studio/seed`) and build (or download from the `v0.1.0` Release) the validated offline prior sampling tables (see [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md) for full details):
 
 ```bash
-# 1. Download & pack BONES-SEED 129,514 (requires uv sync --extra data and HF_TOKEN)
+# 1. Download & pack BONES-SEED 129,514 (requires the `data` extra from step 1 and HF_TOKEN)
 uv run scripts/prepare_bones_seed.py download --data-dir data/raw/bones_seed
 uv run scripts/prepare_bones_seed.py pack \
   --data-dir data/raw/bones_seed \
@@ -83,8 +85,7 @@ uv run scripts/prepare_fast_cache.py \
   --seeds 0,1,2
 
 uv run scripts/warmup_cache.py \
-  --bones-mmap-dir /dev/shm/mimicduo_bones_cache \
-  --triton-cache /tmp/mimicduo_triton_cache
+  --bones-mmap-dir /dev/shm/mimicduo_bones_cache
 ```
 
 ### 3. Train
@@ -117,11 +118,12 @@ Run the standardized evaluation suite (MuJoCo-Warp scON and scOFF on 129,514 BON
 BONES_PT=/path/to/bones_seed_129514_compact.pt \
 CKPT=runs/mimicduo_s0/ckpt/ckpt_035000.pt \
 OUT_DIR=eval_out/s0_35k \
+LAFAN1_DIR=/path/to/lafan1_g1_csv_dir \
 SAVE_PER_CLIP=1 RUN_LAFAN1=1 RUN_PUSH=1 \
   bash configs/eval.sh
 ```
 
-Individual evaluators can also be invoked directly via `uv run scripts/...` (see [docs/EVALUATION.md](docs/EVALUATION.md)).
+`RUN_LAFAN1=1` needs the LAFAN1 G1 CSVs; see [docs/EVALUATION.md](docs/EVALUATION.md) for the download command. Individual evaluators can also be invoked directly via `uv run scripts/...` (see [docs/EVALUATION.md](docs/EVALUATION.md)).
 
 ---
 
@@ -148,7 +150,7 @@ MimicDuo/
 
 | Guide | Scope |
 | :--- | :--- |
-| [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md) | Environment setup with `uv`, native build, BONES-SEED `.pt` schema, catalog fingerprints, offline prior tables, memory-mapped cache, and warmup. |
+| [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md) | Environment setup with `uv`, prebuilt wheel verification, BONES-SEED `.pt` schema, catalog fingerprints, offline prior tables, memory-mapped cache, and warmup. |
 | [docs/TRAINING.md](docs/TRAINING.md) | Canonical single-run training specification: MotrixGrad dynamics, deployable policy and privileged value observations, two-phase window schedule, optimization, and screening. |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Standardized evaluation protocol: MuJoCo-Warp scON/scOFF, MotrixGrad cross-simulator agreement, LAFAN1 unseen library, strong external push, and 2,446-clip Hard-Tail subset. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Codebase map, MotrixGrad sparse Newton–Cholesky and implicit adjoint design, two-horizon CUDA-graph loop, symmetry-structured linear layers, and profiling. |

@@ -6,7 +6,7 @@
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.45358-b31b1b.svg)](https://arxiv.org/abs/2612.45358)
 [![Project Page](https://img.shields.io/badge/Project-Page-0D9488.svg)](https://mimicduo.github.io)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](docs/INSTALL_AND_DATA.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](docs/INSTALL_AND_DATA.md)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 [论文 (arXiv)](https://arxiv.org/abs/2612.45358) · [项目主页与交互式结果](https://mimicduo.github.io) · [安装与数据准备](docs/INSTALL_AND_DATA.md) · [训练说明](docs/TRAINING.md) · [评测说明](docs/EVALUATION.md) · [架构与系统设计](docs/ARCHITECTURE.md)
@@ -37,7 +37,7 @@
 
 所有环境管理与脚本运行均通过 [`uv`](https://docs.astral.sh/uv/) 完成。
 
-### 1. 安装依赖与编译原生扩展
+### 1. 安装依赖与校验预编译包
 
 ```bash
 git clone https://github.com/mimicduo/MimicDuo.git
@@ -46,10 +46,12 @@ cd MimicDuo
 # 核心训练环境（安装预编译 motrixgrad 与 motrixgrad-g1-cu13 二进制 wheel）
 uv sync
 
-# 可选：安装 MuJoCo-Warp 评测依赖
-uv sync --extra eval
+# 可选：安装 MuJoCo-Warp 评测与 BONES-SEED 数据准备依赖
+# （所有 extra 需写在同一条命令中；后续 `uv sync` 会移除未列出的 extra）
+uv sync --extra eval --extra data
 
-# 校验 MotrixGrad 二进制包（可通过 MOTRIXGRAD_DIST=/path/to/wheels 重装本地构建包）
+# 校验 MotrixGrad 二进制包（如使用本地构建包，请传入 MOTRIXGRAD_DIST=/path/to/wheels，
+# 并随后执行 `export UV_NO_SYNC=1`，否则下一次 `uv run` 会恢复为内置包）
 make build
 
 # 运行单元测试
@@ -61,7 +63,7 @@ make test
 从 HuggingFace（`bones-studio/seed`）构建标准 129,514 条 BONES-SEED 动作目录，并直接构造（或从 `v0.1.0` Release 下载）经过顺序指纹校验的离线先验采样表（完整步骤见 [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md)）：
 
 ```bash
-# 1. 下载并打包 129,514 条 BONES-SEED（需先执行 uv sync --extra data 并配置 HF_TOKEN）
+# 1. 下载并打包 129,514 条 BONES-SEED（需先安装步骤 1 中的 `data` extra 并配置 HF_TOKEN）
 uv run scripts/prepare_bones_seed.py download --data-dir data/raw/bones_seed
 uv run scripts/prepare_bones_seed.py pack \
   --data-dir data/raw/bones_seed \
@@ -83,8 +85,7 @@ uv run scripts/prepare_fast_cache.py \
   --seeds 0,1,2
 
 uv run scripts/warmup_cache.py \
-  --bones-mmap-dir /dev/shm/mimicduo_bones_cache \
-  --triton-cache /tmp/mimicduo_triton_cache
+  --bones-mmap-dir /dev/shm/mimicduo_bones_cache
 ```
 
 ### 3. 训练
@@ -117,11 +118,12 @@ uv run mimicduo-train --help
 BONES_PT=/path/to/bones_seed_129514_compact.pt \
 CKPT=runs/mimicduo_s0/ckpt/ckpt_035000.pt \
 OUT_DIR=eval_out/s0_35k \
+LAFAN1_DIR=/path/to/lafan1_g1_csv_dir \
 SAVE_PER_CLIP=1 RUN_LAFAN1=1 RUN_PUSH=1 \
   bash configs/eval.sh
 ```
 
-也可通过 `uv run scripts/...` 单独调用各项评测脚本（详见 [docs/EVALUATION.md](docs/EVALUATION.md)）。
+`RUN_LAFAN1=1` 需要 LAFAN1 的 G1 CSV 文件，下载命令见 [docs/EVALUATION.md](docs/EVALUATION.md)。也可通过 `uv run scripts/...` 单独调用各项评测脚本（详见 [docs/EVALUATION.md](docs/EVALUATION.md)）。
 
 ---
 
@@ -148,7 +150,7 @@ MimicDuo/
 
 | 文档 | 内容范围 |
 | :--- | :--- |
-| [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md) | `uv` 环境安装、原生扩展编译、BONES-SEED `.pt` 数据格式、目录指纹、离线先验采样表、内存映射缓存与预热。 |
+| [docs/INSTALL_AND_DATA.md](docs/INSTALL_AND_DATA.md) | `uv` 环境安装、预编译包校验、BONES-SEED `.pt` 数据格式、目录指纹、离线先验采样表、内存映射缓存与预热。 |
 | [docs/TRAINING.md](docs/TRAINING.md) | 标准单次训练配置：MotrixGrad 动力学、可部署策略观测与特权价值观测、两阶段短窗口调度、优化与筛查机制。 |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | 统一评测协议：MuJoCo-Warp scON/scOFF、MotrixGrad 跨仿真器一致性、LAFAN1 未见动作库、强推力扰动与 2,446 条高难子集。 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 开发者代码地图、MotrixGrad 稀疏 Newton–Cholesky 与隐式伴随架构、双视界计算图闭环、对称块对角线性层与性能剖析入口。 |

@@ -5,7 +5,7 @@
 #   1. MuJoCo-Warp BONES-SEED 129,514 (scON:  primary benchmark with body self-collision forces; default 8,192 envs on 32 GB GPUs)
 #   2. MuJoCo-Warp BONES-SEED 129,514 (scOFF: supplementary benchmark with passive self-contact probe; default 10,240 envs)
 #   3. MotrixGrad BONES-SEED 129,514  (cross-simulator agreement + passive self-contact probe; default 16,384 envs)
-#   4. Optional LAFAN1 zero-shot transfer (40 long motions, RUN_LAFAN1=1; default LAFAN1_SC_PHYSICS=0 matching paper Table 5, set 1 for scON)
+#   4. Optional LAFAN1 zero-shot transfer (40 long motions, RUN_LAFAN1=1 with LAFAN1_DIR; default LAFAN1_SC_PHYSICS=0 matching paper Table 5, set 1 for scON)
 #   5. Optional External Push Robustness on MuJoCo-Warp scOFF (RUN_PUSH=1; 2,048 clips, stateless SplitMix64 table)
 #
 # Usage:
@@ -14,6 +14,7 @@
 #   OUT_DIR=eval_out/mimicduo_s0_35k \
 #   SAVE_PER_CLIP=1 \
 #   RUN_LAFAN1=1 \
+#   LAFAN1_DIR=/path/to/lafan1_g1_csv_dir \
 #   RUN_PUSH=1 \
 #     bash configs/eval.sh
 set -euo pipefail
@@ -42,8 +43,15 @@ PUSH_NUM_ENVS="${PUSH_NUM_ENVS:-512}"
 PUSH_SEED="${PUSH_SEED:-0}"
 
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
-mkdir -p "$OUT_DIR"
 cd "$ROOT"
+
+# Check optional-suite inputs before the long full-library evaluations
+if [[ "$RUN_LAFAN1" == "1" ]] && ! compgen -G "${LAFAN1_DIR:-/nonexistent}/*.csv" > /dev/null; then
+  echo "ERROR: RUN_LAFAN1=1 requires LAFAN1_DIR=/path/to/lafan1_g1_csv_dir containing *.csv files (got '$LAFAN1_DIR')." >&2
+  echo "       See docs/EVALUATION.md for the download command, or unset RUN_LAFAN1." >&2
+  exit 2
+fi
+mkdir -p "$OUT_DIR"
 
 BONES_ARG=()
 if [[ -n "$BONES_PT" ]]; then
@@ -83,13 +91,9 @@ if [[ "$RUN_LAFAN1" == "1" ]]; then
     LAFAN1_SC_ARG=(--self-collision-physics)
     LAFAN1_SC_TAG="scON"
   fi
-  LAFAN1_ARG=()
-  if [[ -n "$LAFAN1_DIR" ]]; then
-    LAFAN1_ARG=(--motion-pt "$LAFAN1_DIR")
-  fi
   echo "=== [Optional] Zero-Shot LAFAN1 (40 long motions, MuJoCo-Warp $LAFAN1_SC_TAG, num_envs=$LAFAN1_NUM_ENVS) ==="
   "${UV_CMD[@]}" scripts/eval_bones_unified.py \
-    --method "$METHOD" --ckpt "$CKPT" --dataset lafan1 "${LAFAN1_ARG[@]}" \
+    --method "$METHOD" --ckpt "$CKPT" --dataset lafan1 --motion-pt "$LAFAN1_DIR" \
     --policy-mode "$POLICY_MODE" --num-envs "$LAFAN1_NUM_ENVS" --device "$DEVICE" \
     "${LAFAN1_SC_ARG[@]}" "${PER_CLIP_ARG[@]}" \
     --out "$OUT_DIR/ood_lafan1_mjwarp_${LAFAN1_SC_TAG}.json"

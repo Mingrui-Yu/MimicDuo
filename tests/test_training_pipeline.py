@@ -829,6 +829,9 @@ def test_canonical_cli_defaults_launcher_and_eval_aliases(tmp_path: Path) -> Non
     eval_shim = tmp_path / "echo_eval.sh"
     eval_shim.write_text("#!/usr/bin/env bash\nprintf '%s\\n' \"$*\"\n")
     eval_shim.chmod(0o755)
+    lafan_dir = tmp_path / "lafan1"
+    lafan_dir.mkdir()
+    (lafan_dir / "clip.csv").write_text("")
     ev_env = dict(os.environ)
     ev_env.update({
         "UV_RUN": str(eval_shim),
@@ -836,6 +839,7 @@ def test_canonical_cli_defaults_launcher_and_eval_aliases(tmp_path: Path) -> Non
         "BONES_PT": str(dummy_pt),
         "OUT_DIR": str(tmp_path / "eval_out"),
         "RUN_LAFAN1": "1",
+        "LAFAN1_DIR": str(lafan_dir),
         "RUN_PUSH": "1",
     })
     ev_res = subprocess.run(["bash", str(ROOT / "configs/eval.sh")], env=ev_env, capture_output=True, text=True, check=True)
@@ -845,10 +849,17 @@ def test_canonical_cli_defaults_launcher_and_eval_aliases(tmp_path: Path) -> Non
     assert "--num-envs 10240 --device cuda:0 --out" in ev_out
     assert "scripts/eval_bones_motrixgrad.py --method mimicduo" in ev_out
     assert "scripts/eval_push_robustness.py --method mimicduo" in ev_out
-    assert "--dataset lafan1 --policy-mode ema --num-envs 40 --device cuda:0 --out" in ev_out
+    assert f"--dataset lafan1 --motion-pt {lafan_dir} --policy-mode ema --num-envs 40 --device cuda:0 --out" in ev_out
     assert "ood_lafan1_mjwarp_scOFF.json" in ev_out
     for forbidden in ("parkour16", "php5", "hardtail2471", "eval_bones_g1cuda_129k"):
         assert forbidden not in ev_out, f"Unexpected non-paper suite {forbidden!r} in configs/eval.sh output"
+
+    # RUN_LAFAN1=1 without usable LAFAN1_DIR must fail before any evaluator starts
+    for bad_dir in ("", str(tmp_path / "missing")):
+        bad = subprocess.run(
+            ["bash", str(ROOT / "configs/eval.sh")], env={**ev_env, "LAFAN1_DIR": bad_dir}, capture_output=True, text=True
+        )
+        assert bad.returncode == 2 and "LAFAN1_DIR" in bad.stderr and "eval_bones" not in bad.stdout
 
     # Also verify opt-in LAFAN1_SC_PHYSICS=1 enables --self-collision-physics on LAFAN1
     ev_env_sc = dict(ev_env)

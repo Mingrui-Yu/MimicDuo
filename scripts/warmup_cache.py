@@ -16,16 +16,23 @@ import time
 from pathlib import Path
 
 
+def default_triton_cache() -> str:
+    """Per-user cache directory, matching the default in configs/train.sh."""
+    cache_home = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return os.environ.get("TRITON_CACHE_DIR") or f"{cache_home}/mimicduo/triton"
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runner", default=sys.executable, help="Interpreter executable for warmup subprocess")
     ap.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[1]))
     ap.add_argument("--bones-mmap-dir", required=True, help="Zero-copy mmap cache dir built by scripts/prepare_fast_cache.py")
-    ap.add_argument("--triton-cache", default="/tmp/mimicduo_triton_cache")
-    ap.add_argument("--out-dir", default="/tmp/mimicduo_warmup_run")
+    ap.add_argument("--triton-cache", default=default_triton_cache())
+    ap.add_argument("--out-dir", default=None, help="Warmup run output prefix (default: <triton-cache>_warmup_run)")
     ap.add_argument("--exam-width", type=int, default=16384)
     args = ap.parse_args(argv)
 
+    out_dir = args.out_dir or f"{args.triton_cache}_warmup_run"
     repo_root = Path(args.repo_root).resolve()
     env = os.environ.copy()
     env.setdefault("CUDA_VISIBLE_DEVICES", "0")
@@ -81,7 +88,7 @@ def main(argv: list[str] | None = None) -> None:
 
     t0 = time.perf_counter()
     c1 = base + [
-        "--out", f"{args.out_dir}_1",
+        "--out", f"{out_dir}_1",
         "--horizon", "12", "--mid-horizon", "16", "--mid-switch-iter", "14",
         "--stage2-horizon", "24", "--stage2-switch-iter", "18",
         "--early-v-updates", "2", "--v-updates", "3", "--iters", "22",
@@ -92,7 +99,7 @@ def main(argv: list[str] | None = None) -> None:
 
     t1 = time.perf_counter()
     c2 = base + [
-        "--out", f"{args.out_dir}_2",
+        "--out", f"{out_dir}_2",
         "--horizon", "18", "--stage2-horizon", "24", "--stage2-switch-iter", "0",
         "--v-updates", "3", "--iters", "15",
     ]

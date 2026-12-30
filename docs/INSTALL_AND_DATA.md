@@ -13,7 +13,7 @@ This guide covers environment prerequisites, dependency setup with `uv` using th
 | **Operating System** | Linux x86\_64 | POSIX shared memory (`/dev/shm`) is recommended for the optional memory-mapped cache. |
 | **GPU & CUDA** | NVIDIA GPU (`sm_75`/`80`/`86`/`89`/`90`/`100`/`103`/`120`) with 24–32 GB+ VRAM (e.g., RTX 4090, RTX 5090, RTX 6000D, A100, H100, B200) and CUDA 13 PyTorch | Peak full-library training memory is 19.14 GiB. Prebuilt `motrixgrad-g1-cu13` wheels require no local `nvcc` compilation. |
 | **Disk Space** | ~40 GB free space | `g1.tar.gz` (23.5 GB) + `bones_seed_129514_compact.pt` (6.3 GB) + optional mmap cache (6.3 GB). |
-| **Package Manager** | [`uv`](https://docs.astral.sh/uv/) | Manages Python 3.10+ and locked dependencies cleanly without global environments. |
+| **Package Manager** | [`uv`](https://docs.astral.sh/uv/) | Manages Python 3.11+ and project dependencies cleanly without global environments. |
 
 ---
 
@@ -28,11 +28,10 @@ cd MimicDuo
 # Core training environment (auto-installs wheels/motrixgrad + wheels/motrixgrad-g1-cu13)
 uv sync
 
-# Add standalone MuJoCo-Warp evaluation dependencies (mujoco, mujoco-warp, warp-lang)
-uv sync --extra eval
-
-# Add BONES-SEED dataset download/parquet dependencies (huggingface-hub, pyarrow)
-uv sync --extra data
+# Optional extras: `eval` = MuJoCo-Warp evaluation (mujoco, mujoco-warp, warp-lang),
+# `data` = BONES-SEED download/parquet (huggingface-hub, pyarrow).
+# Pass all extras in one command; a later `uv sync` removes extras it does not list.
+uv sync --extra eval --extra data
 
 # Verify bundled MotrixGrad binary wheels
 make build
@@ -160,11 +159,10 @@ Running with a cold Triton and TorchInductor cache incurs a one-time just-in-tim
 
 ```bash
 uv run scripts/warmup_cache.py \
-  --bones-mmap-dir /dev/shm/mimicduo_bones_cache \
-  --triton-cache /tmp/mimicduo_triton_cache
+  --bones-mmap-dir /dev/shm/mimicduo_bones_cache
 ```
 
-Reuse the same `TRITON_CACHE_DIR` when invoking `configs/train.sh`.
+Warmup and `configs/train.sh` share the same per-user default, `${XDG_CACHE_HOME:-$HOME/.cache}/mimicduo/triton`. To use another location, export `TRITON_CACHE_DIR` before running both.
 
 ---
 
@@ -175,6 +173,6 @@ Reuse the same `TRITON_CACHE_DIR` when invoking `configs/train.sh`.
 | `HF_TOKEN` / HTTP 401 or 403 during `prepare_bones_seed.py download` | `bones-studio/seed` is a gated HuggingFace dataset. | Request and accept the license at `https://huggingface.co/datasets/bones-studio/seed` and export a valid `HF_TOKEN`. |
 | Missing prior tables error at launch | `configs/train.sh` or `scripts/prepare_fast_cache.py` requires validated offline prior sampling tables by default. | Run `uv run scripts/build_prior_tables.py --bones-pt ... --out ...` (or download from the `v0.1.0` Release) and pass `PRIOR_TABLES` / `--prior-tables`. |
 | `motion_names_sha256` mismatch error | Prior tables or curriculum caches were generated from a differently ordered motion catalog. | Rebuild prior tables and the memory-mapped cache from the same canonical `bones_seed_129514_compact.pt`. |
-| `ImportError: mujoco_warp` during evaluation | Evaluation optional dependencies were not installed. | Run `uv sync --extra eval`. |
+| `ImportError: mujoco_warp` during evaluation | Evaluation optional dependencies were not installed. | Run `uv sync --extra eval --extra data`. |
 | `ImportError: motrixgrad` or missing backend wheel | Bundled wheels in `wheels/` were not installed into the active `.venv`. | Run `make build` or `uv pip install --find-links wheels motrixgrad==0.1.0 motrixgrad-g1-cu13==0.1.0`. |
-| Elevated first-run startup or first-screening time | Unwarmed Triton or Inductor cache directory. | Run `uv run scripts/warmup_cache.py` once and set `TRITON_CACHE_DIR` to the warmed path. |
+| Elevated first-run startup or first-screening time | Unwarmed Triton or Inductor cache directory. | Run `uv run scripts/warmup_cache.py` once, using the same `TRITON_CACHE_DIR` (or the default) as training. |

@@ -12,6 +12,7 @@ build/
 *.jsonl
 runs/
 eval_out/
+/data/
 
 # Python caches & packaging
 __pycache__/
