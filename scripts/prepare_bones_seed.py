@@ -13,7 +13,7 @@ Subcommands:
   verify         Verify an existing `bones_seed_129514_compact.pt` against `results/bones_seed_129514_fingerprint.json`.
 
 Prerequisites:
-  uv sync --extra data
+  uv sync --extra eval --extra data
   # Request gated access at https://huggingface.co/datasets/bones-studio/seed and export HF_TOKEN=...
 
 Usage:
@@ -319,7 +319,7 @@ def cmd_download(args: argparse.Namespace) -> None:
         from huggingface_hub import hf_hub_download
     except ImportError as exc:
         raise SystemExit(
-            "huggingface-hub is required for download. Install with: uv sync --extra data"
+            "huggingface-hub is required for download. Install with: uv sync --extra eval --extra data"
         ) from exc
 
     dest = args.data_dir.expanduser().resolve()
@@ -368,7 +368,7 @@ def cmd_pack(args: argparse.Namespace) -> None:
         import pyarrow.parquet as pq
     except ImportError as exc:
         raise SystemExit(
-            "pyarrow is required to read seed_metadata_v004.parquet. Install with: uv sync --extra data"
+            "pyarrow is required to read seed_metadata_v004.parquet. Install with: uv sync --extra eval --extra data"
         ) from exc
 
     t0 = time.perf_counter()

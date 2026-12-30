@@ -21,7 +21,7 @@ build:
 	@if [ -n "$(MOTRIXGRAD_DIST)" ]; then \
 		uv pip install --reinstall --no-deps "$(MOTRIXGRAD_DIST)"/motrixgrad-*.whl "$(MOTRIXGRAD_DIST)"/motrixgrad_g1_*.whl; \
 	fi
-	$(UV_RUN) python -c "import motrixgrad, motrixgrad.g1 as g1; print('motrixgrad ready:', motrixgrad.__file__, 'assets:', g1.DEFAULT_BAKED, g1.DEFAULT_CAPSULE_BIN)"
+	UV_NO_SYNC=1 $(UV_RUN) python -c "import motrixgrad, motrixgrad.g1 as g1; print('motrixgrad ready:', motrixgrad.__file__, 'assets:', g1.DEFAULT_BAKED, g1.DEFAULT_CAPSULE_BIN)"
 
 test:
 	PYTHONPATH=$(CURDIR) $(UV_RUN) pytest -v tests/

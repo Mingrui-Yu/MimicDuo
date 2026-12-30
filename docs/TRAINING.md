@@ -35,7 +35,7 @@ Common environment overrides supported by `configs/train.sh`:
 | `PRIOR_TABLES` | Auto-discovered in `MMAP_DIR` | Validated offline prior sampling tables (`motion_names_sha256` checked). |
 | `SEED` | `0` | Random seed. |
 | `DEVICE` | `cuda:0` | Target CUDA device. |
-| `TRITON_CACHE_DIR` | `/tmp/mimicduo_triton_cache` | Pre-warmed Triton compilation cache directory. |
+| `TRITON_CACHE_DIR` | `~/.cache/mimicduo/triton` | Pre-warmed Triton compilation cache directory. |
 
 ---
 

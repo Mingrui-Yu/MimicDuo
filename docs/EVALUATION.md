@@ -36,11 +36,20 @@ MimicDuo evaluates deployed EMA policy checkpoints outside the training engine u
 BONES_PT=/path/to/bones_seed_129514_compact.pt \
 CKPT=runs/mimicduo_s0/ckpt/ckpt_035000.pt \
 OUT_DIR=eval_out/s0_35k \
+LAFAN1_DIR=/path/to/lafan1_g1_csv_dir \
 SAVE_PER_CLIP=1 RUN_LAFAN1=1 RUN_PUSH=1 \
   bash configs/eval.sh
 ```
 
 By default, `configs/eval.sh` runs `SCON_NUM_ENVS=8192` (~26 GiB VRAM on 32 GB GPUs; up to `10240` fits solo on a 32 GB RTX 5090), `SCOFF_NUM_ENVS=10240`, and `MOTRIXGRAD_NUM_ENVS=16384`; per-clip deterministic rollouts are invariant to batch parallelism. On 24 GB GPUs, set `SCON_NUM_ENVS=6144` and `SCOFF_NUM_ENVS=8192`. Passing `SAVE_PER_CLIP=1` records per-clip metrics required for 2,446-clip Hard-Tail quantiles and clip-by-clip cross-simulator pairing. For LAFAN1, `LAFAN1_SC_PHYSICS=0` (`scOFF`, default) matches paper Table 5; set `LAFAN1_SC_PHYSICS=1` to enable body self-collision forces on LAFAN1.
+
+`RUN_LAFAN1=1` requires `LAFAN1_DIR`, a directory with the 40 Unitree G1 LAFAN1 CSVs (30 Hz). They are available from [`lvhaidong/LAFAN1_Retargeting_Dataset`](https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset) (needs the `data` extra):
+
+```bash
+uv run hf download lvhaidong/LAFAN1_Retargeting_Dataset --repo-type dataset \
+  --include "g1/*.csv" --local-dir data/raw/lafan1
+# then pass LAFAN1_DIR=data/raw/lafan1/g1
+```
 
 ### Individual Evaluators
 
